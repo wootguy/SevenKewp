@@ -50,6 +50,9 @@ int g_plugin_ent_callback_count = 0;
 
 int g_plugin_id = 0;
 
+// ids of map plugins kept loaded from the previous map, which the new map hasn't loaded yet
+std::vector<int> g_pendingMapPlugins;
+
 bool PluginManager::AddPlugin(const char* fpath, bool isMapPlugin) {
 	std::string gamePath = fpath;
 
@@ -64,6 +67,22 @@ bool PluginManager::AddPlugin(const char* fpath, bool isMapPlugin) {
 	}
 
 	fpath = gamePath.c_str();
+
+	if (isMapPlugin) {
+		for (const Plugin& loaded : plugins) {
+			if (loaded.isMapPlugin && loaded.fpath == gamePath) {
+				// kept from the previous map in this series
+				for (int i = 0; i < (int)g_pendingMapPlugins.size(); i++) {
+					if (g_pendingMapPlugins[i] == loaded.id) {
+						g_pendingMapPlugins.erase(g_pendingMapPlugins.begin() + i);
+						g_engfuncs.pfnServerPrint(UTIL_VarArgs("Keeping plugin: '%s'\n", fpath));
+						break;
+					}
+				}
+				return true;
+			}
+		}
+	}
 
 	Plugin plugin;
 	memset(&plugin, 0, sizeof(Plugin));
@@ -317,6 +336,47 @@ void PluginManager::RemovePlugins(bool mapPluginsOnly) {
 	}
 
 	plugins = newPluginList;
+}
+
+void PluginManager::BeginMapPluginLoad(bool keepMapPlugins) {
+	g_pendingMapPlugins.clear();
+
+	if (!keepMapPlugins) {
+		RemovePlugins(true);
+		return;
+	}
+
+	for (const Plugin& plugin : plugins) {
+		if (plugin.isMapPlugin) {
+			g_pendingMapPlugins.push_back(plugin.id);
+		}
+	}
+}
+
+void PluginManager::EndMapPluginLoad() {
+	std::vector<Plugin> newPluginList;
+
+	for (const Plugin& plugin : plugins) {
+		bool unwanted = false;
+		for (int id : g_pendingMapPlugins) {
+			if (plugin.id == id) {
+				unwanted = true;
+				break;
+			}
+		}
+
+		if (unwanted) {
+			UnloadPlugin(plugin);
+		}
+		else {
+			newPluginList.push_back(plugin);
+		}
+	}
+
+	plugins = newPluginList;
+	g_pendingMapPlugins.clear();
+
+	RemoveUnloadedEntityCallbacks();
 }
 
 void PluginManager::UpdatePluginsFromList(bool forceUpdate) {
@@ -883,6 +943,26 @@ plugin_ent_callback PluginManager::GetEntityCallback(const char* funcName) {
 void PluginManager::ClearEntityCallbacks() {
 	memset(g_plugin_ent_callbacks, 0, sizeof(TriggerScriptCallback) * MAX_PLUGIN_ENT_CALLBACKS);
 	g_plugin_ent_callback_count = 0;
+}
+
+void PluginManager::RemoveUnloadedEntityCallbacks() {
+	int count = 0;
+
+	for (int i = 0; i < g_plugin_ent_callback_count; i++) {
+		if (!FindPlugin(g_plugin_ent_callbacks[i].pluginId)) {
+			continue;
+		}
+
+		if (count != i) {
+			g_plugin_ent_callbacks[count] = g_plugin_ent_callbacks[i];
+		}
+		count++;
+	}
+
+	if (count < g_plugin_ent_callback_count) {
+		memset(&g_plugin_ent_callbacks[count], 0, sizeof(TriggerScriptCallback) * (g_plugin_ent_callback_count - count));
+	}
+	g_plugin_ent_callback_count = count;
 }
 
 bool CrossPluginFunctionHandle_internal(const char* pluginName, const char* funcName, void*& func,

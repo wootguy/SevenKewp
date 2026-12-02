@@ -139,6 +139,27 @@ void CWorld::loadSentenceFiles() {
 	//g_customSentences.groups.printStats();
 }
 
+// true if both maps are on the same line of the map cycle (a series), and that line has more than
+// one map. A map that's alone on its line still reloads its map plugins when it restarts.
+static bool IsSameMapSeries(const char* map, const char* lastMap) {
+	mapcycle_item_t* cur = g_pGameRules->GetMapCyleMap(map);
+	mapcycle_item_t* last = g_pGameRules->GetMapCyleMap(lastMap);
+
+	if (!cur || !last || cur->seriesNum != last->seriesNum) {
+		return false;
+	}
+
+	int seriesLength = 0;
+	mapcycle_item_t* item = g_pGameRules->mapcycle.items;
+	for (int i = 0; item && (item != g_pGameRules->mapcycle.items || i == 0); item = item->next, i++) {
+		if (item->seriesNum == cur->seriesNum) {
+			seriesLength++;
+		}
+	}
+
+	return seriesLength > 1;
+}
+
 void CWorld::Precache(void)
 {
 #if 1
@@ -158,13 +179,23 @@ void CWorld::Precache(void)
 	mapcycle_t oldCycle;
 	oldCycle.items = NULL;
 
+	bool sameSeries = false;
+
 	// Set up game rules
 	if (g_pGameRules)
 	{
+		g_pGameRules->LoadMapCycle();
+		sameSeries = IsSameMapSeries(STRING(gpGlobals->mapname), g_lastMapName.c_str());
+
 		oldCycle = g_pGameRules->mapcycle;
 		delete g_pGameRules;
 	}
+
+	// map plugins stay loaded between maps of a series if the map CFG loads them again,
+	// so they can keep state across the series. InstallGameRules runs the map CFG.
+	g_pluginManager.BeginMapPluginLoad(sameSeries);
 	g_pGameRules = InstallGameRules();
+	g_pluginManager.EndMapPluginLoad();
 	g_pGameRules->mapcycle = oldCycle; // map cycle persists across level changes
 
 	g_pluginManager.UpdatePluginsFromList();

@@ -574,8 +574,8 @@ void ServerDeactivate( void )
 	g_edictsinit = 0;
 	g_can_set_bsp_models = false;
 
-	g_pluginManager.RemovePlugins(true);
-	g_pluginManager.ClearEntityCallbacks();
+	// Map plugins are unloaded when the next map starts (CWorld::Precache), unless that map is in
+	// the same map cycle series and loads them again. Their entity callbacks go with them.
 
 	g_customKeyValues.clear();
 	g_shuffledMonsterSounds.clear();

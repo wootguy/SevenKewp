@@ -44,7 +44,8 @@ public:
 	std::vector<Plugin> plugins;
 
 	// fpath is relative to a game directory
-	// set isMapPlugin to true if the plugin should only run on the current map
+	// set isMapPlugin to true if the plugin should only run on the current map (or map series).
+	// A map plugin that is already loaded is not loaded again.
 	bool AddPlugin(const char* fpath, bool isMapPlugin);
 
 	bool LoadPlugin(Plugin& plugin);
@@ -66,6 +67,19 @@ public:
 	bool UpdatePlugins();
 
 	void RemovePlugins(bool mapPluginsOnly);
+
+	// Call before the map CFG loads map plugins. Map plugins stay loaded between maps in the same
+	// map cycle series, so they can keep state (e.g. player progress) across the series.
+	// If keepMapPlugins is false, all map plugins are unloaded now. Otherwise, the loaded map
+	// plugins are kept if the map CFG loads them again, and unloaded by EndMapPluginLoad if not.
+	void BeginMapPluginLoad(bool keepMapPlugins);
+
+	// Call after the map CFG has loaded its map plugins.
+	// Unloads kept map plugins the new map didn't ask for.
+	void EndMapPluginLoad();
+
+	// remove entity callbacks registered by plugins that are no longer loaded
+	void RemoveUnloadedEntityCallbacks();
 
 	// will conditionally load/unload plugins if the config has been updated since the last call, unless forceUpdate=true
 	void UpdatePluginsFromList(bool forceUpdate=false);
