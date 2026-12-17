@@ -658,15 +658,20 @@ void CFuncTank::AdjustAnglesForBarrel(Vector& angles, float distance)
 	{
 		distance -= m_barrelPos.z;
 		d2 = distance * distance;
+
+		// Skip the adjustment if the target is closer than the barrel offset. The sqrt would be NaN, which
+		// spreads to pev->angles and makes every player trace near the tank start solid (players freeze).
 		if (m_barrelPos.y)
 		{
 			r2 = m_barrelPos.y * m_barrelPos.y;
-			angles.y += (180.0 / M_PI) * atan2(m_barrelPos.y, sqrt(d2 - r2));
+			if (d2 > r2)
+				angles.y += (180.0 / M_PI) * atan2(m_barrelPos.y, sqrt(d2 - r2));
 		}
 		if (m_barrelPos.z)
 		{
 			r2 = m_barrelPos.z * m_barrelPos.z;
-			angles.x += (180.0 / M_PI) * atan2(-m_barrelPos.z, sqrt(d2 - r2));
+			if (d2 > r2)
+				angles.x += (180.0 / M_PI) * atan2(-m_barrelPos.z, sqrt(d2 - r2));
 		}
 	}
 }
