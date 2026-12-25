@@ -839,13 +839,16 @@ int clampi(int val, int min, int max) {
 
 char* UTIL_VarArgs(const char* format, ...)
 {
-#ifndef CLIENT_DLL
-	static std::mutex m; // only allow one thread at a time to access static buffers
-	std::lock_guard<std::mutex> lock(m);
-#endif
-
 	va_list		argptr;
+
+#ifdef CLIENT_DLL
 	static char		string[1024];
+#else
+	// Each thread has its own buffer, because the caller reads the result after this returns. When it was
+	// shared, a plugin's thread could change the text while the main thread was using it. The engine
+	// measures a cvar's new value before copying it, so that overflowed its heap.
+	static thread_local char	string[1024];
+#endif
 
 	va_start(argptr, format);
 	vsnprintf(string, 1024, format, argptr);
