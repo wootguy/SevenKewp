@@ -25,9 +25,9 @@ echo
 echo "Building curl library"
 echo
 
-# Configure 32-bit static build
+# Configure 32-bit static build. The MBEDTLS_THREADING options must match build_mbedtls.sh
 cmake .. \
-    -DCMAKE_C_FLAGS="-m32 -fPIC -ffunction-sections -fdata-sections" \
+    -DCMAKE_C_FLAGS="-m32 -fPIC -ffunction-sections -fdata-sections -DMBEDTLS_THREADING_C -DMBEDTLS_THREADING_PTHREAD" \
     -DBUILD_CURL_EXE=OFF \
     -DBUILD_LIBCURL_DOCS=OFF \
     -DBUILD_MISC_DOCS=OFF \

@@ -7,6 +7,7 @@
 #include <chrono>
 #include <fstream>
 #include <algorithm>
+#include <mutex>
 #include "HashMap.h"
 
 #ifdef ENABLE_CURL
@@ -349,11 +350,16 @@ size_t curlWriteFile(void* ptr, size_t size, size_t nmemb, void* stream) {
 int UTIL_CurlRequest_internal(std::string url, void* writeData, bool isString,
 	const std::string& postData=g_emptyCurlPostData, const std::vector<std::string>& headers=g_emptyCurlHeaders) {
 #ifdef ENABLE_CURL
+	// curl_easy_init would do this by itself, but plugins make their first requests on several threads at once
+	static std::once_flag curlInit;
+	std::call_once(curlInit, []() { curl_global_init(CURL_GLOBAL_DEFAULT); });
+
 	auto curl = curl_easy_init();
 
 	if (curl) {
 		curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
 		curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 1L);
+		curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L); // signals aren't safe with multiple threads
 		curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 50L);
 		curl_easy_setopt(curl, CURLOPT_TCP_KEEPALIVE, 1L);
 
