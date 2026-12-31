@@ -6861,7 +6861,14 @@ void CBasePlayer::QueryClientType() {
 
 void CBasePlayer::HandleClientCvarResponse(int requestID, const char* pszCvarName, const char* pszValue) {
 	if (requestID >= 0 && requestID < CVAR_REQ_TYPES) {
-		m_queryResults[requestID] = ALLOC_STRING(pszValue);
+		if (m_queryResults[requestID]) {
+			return; // only the first reply counts. Repeated ones would fill up the string memory.
+		}
+
+		// the client chooses what to reply, and the engine shuts down if a long string is allocated
+		char value[128];
+		strcpy_safe(value, pszValue, sizeof(value));
+		m_queryResults[requestID] = ALLOC_STRING(value);
 
 		bool hasCvar[CVAR_REQ_TYPES];
 		for (int i = 0; i < CVAR_REQ_TYPES; i++) {
