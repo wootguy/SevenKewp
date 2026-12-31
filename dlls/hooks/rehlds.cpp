@@ -5,6 +5,7 @@
 #include "util.h"
 #include "PluginManager.h"
 #include "rehlds_util.h"
+#include "TextMenu.h" // MAX_PLAYERS
 
 #undef MAX_PACKET_ENTITIES
 #include "CBasePlayer.h"
@@ -196,6 +197,30 @@ void rehlds_SendBigMessage(int msgMode, int msgType, void* data, int sz, int pla
 	}
 }
 
+// Everyone who can hear a player is sent all of their voice data, so by sending much more than a microphone does
+// they could use up other players' bandwidth, and the space for sounds and effects in their packets.
+static bool IsVoiceFlood(int sender, int dataLength) {
+	static cvar_t* maxRate = CVAR_GET_POINTER("sv_rehlds_voicerate"); // not in older versions of the engine
+	static float spent[MAX_PLAYERS]; // bytes sent recently
+	static uint64_t lastSpend[MAX_PLAYERS];
+
+	float bytesPerSecond = maxRate ? maxRate->value : 16384;
+	if (bytesPerSecond <= 0 || sender < 0 || sender >= MAX_PLAYERS)
+		return false;
+
+	uint64_t now = getEpochMillis();
+	if (now > lastSpend[sender])
+		spent[sender] = V_max(0.0f, spent[sender] - (now - lastSpend[sender]) * 0.001f * bytesPerSecond);
+	lastSpend[sender] = now;
+
+	float cost = dataLength + 16; // empty packets count too, because they're sent on with a header
+	if (spent[sender] + cost > bytesPerSecond * 2)
+		return true;
+
+	spent[sender] += cost;
+	return false;
+}
+
 void SV_ParseVoiceData_hlcoop(IGameClient* cl) {
 	uint8_t chReceived[4096];
 	unsigned int nDataLength = g_RehldsFuncs->MSG_ReadShort();
@@ -214,7 +239,14 @@ void SV_ParseVoiceData_hlcoop(IGameClient* cl) {
 	if (sv_voiceenable->value == 0.0f)
 		return;
 
+	// players can't see or mute someone who hasn't spawned
+	if (!cl->IsSpawned())
+		return;
+
 	int sender = cl->GetId();
+
+	if (IsVoiceFlood(sender, nDataLength))
+		return;
 
 	CALL_HOOKS_VOID(pfnParseVoiceData, sender + 1, chReceived, nDataLength);
 
