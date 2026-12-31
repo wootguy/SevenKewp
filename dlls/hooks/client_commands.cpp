@@ -195,6 +195,8 @@ void Host_Say(edict_t* pEntity, int teamonly)
 		p[strlen(p) - 1] = 0;
 	}
 
+	UTIL_CleanChatText(p);
+
 	// make sure the text has content
 
 	if (!p || !p[0] || !Q_UnicodeValidate(p))

@@ -1521,6 +1521,34 @@ void UTIL_ClientPrint(CBaseEntity* client, PRINT_TYPE print_type, const char * m
 	}
 }
 
+// Players could write fake lines from other people in the chat and in the logs with new lines, or
+// reverse the text around them. Control characters become spaces, and Unicode's line separators and
+// text direction characters are removed.
+void UTIL_CleanChatText(char* text)
+{
+	unsigned char* out = (unsigned char*)text;
+
+	for (const unsigned char* in = (const unsigned char*)text; *in; in++) {
+		if (*in < 0x20 || *in == 0x7f) {
+			*out++ = ' ';
+		}
+		else if (in[0] == 0xC2 && in[1] >= 0x80 && in[1] < 0xA0) {
+			*out++ = ' '; // U+0080 - U+009F
+			in += 1;
+		}
+		else if ((in[0] == 0xE2 && in[1] == 0x80 && ((in[2] >= 0xA8 && in[2] <= 0xAE) || in[2] == 0x8E || in[2] == 0x8F)) // U+2028 - U+202E, U+200E, U+200F
+			|| (in[0] == 0xE2 && in[1] == 0x81 && in[2] >= 0xA6 && in[2] <= 0xA9) // U+2066 - U+2069
+			|| (in[0] == 0xD8 && in[1] == 0x9C)) { // U+061C
+			in += in[0] == 0xE2 ? 2 : 1;
+		}
+		else {
+			*out++ = *in;
+		}
+	}
+
+	*out = 0;
+}
+
 void UTIL_ClientSay(CBasePlayer* plr, const char* text, const char* customPrefix, bool teamMessage,
 		edict_t* target, uint32_t mutes, int customColor, const char* customName) {
 	if (!plr || !text) {
@@ -1537,6 +1565,7 @@ void UTIL_ClientSay(CBasePlayer* plr, const char* text, const char* customPrefix
 	}
 
 	std::string textTmp = text; // in case VarArgs was used to call this func
+	UTIL_CleanChatText(&textTmp[0]);
 	std::string prefix = "";
 
 	if (customPrefix)

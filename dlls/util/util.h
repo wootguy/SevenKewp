@@ -382,6 +382,7 @@ EXPORT void			UTIL_ClientPrint(CBaseEntity* client, PRINT_TYPE print_type, const
 EXPORT void			UTIL_ClientPrintAll(PRINT_TYPE print_type, const char *msg);
 
 // handles coloring and name prefix. Don't include the newline
+void				UTIL_CleanChatText(char* text);
 EXPORT void			UTIL_ClientSay(CBasePlayer* plr, const char* text, const char* customPrefix=NULL,
 						bool teamMessage=false, edict_t* target=NULL, uint32_t mutes=0, int customColor=-1, const char* customName=NULL);
 

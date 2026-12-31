@@ -19,6 +19,12 @@ void CommandArgs::loadArgs() {
 		argStr = argStr.substr(1, argStr.length() - 2); // strip surrounding quotes
 	}
 
+	if (!argStr.empty()) {
+		// chat commands, and chat that plugins handle themselves (reports)
+		UTIL_CleanChatText(&argStr[0]);
+		argStr.resize(strlen(argStr.c_str()));
+	}
+
 	while (!argStr.empty()) {
 		// strip spaces
 		argStr = trimSpaces(argStr);
