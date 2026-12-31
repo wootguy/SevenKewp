@@ -4,6 +4,7 @@
 #include "rehlds/public/interface.h"
 #include "util.h"
 #include "PluginManager.h"
+#include "rehlds_util.h"
 
 #undef MAX_PACKET_ENTITIES
 #include "CBasePlayer.h"
@@ -13,6 +14,9 @@ const RehldsFuncs_t* g_RehldsFuncs;
 IRehldsServerData* g_RehldsData;
 IRehldsHookchains* g_RehldsHookchains;
 IRehldsServerStatic* g_RehldsSvs;
+
+#define REHLDS_MIN_API_VERSION_MINOR 15 // the oldest that has what's needed
+#define STEAM_CONFIRMED_API_VERSION_MINOR 16 // added IGameClient::IsSteamConfirmed
 
 bool RehldsApi_Init()
 {
@@ -72,11 +76,16 @@ bool RehldsApi_Init()
 		return false;
 	}
 
-	if (minorVersion < REHLDS_API_VERSION_MINOR)
+	if (minorVersion < REHLDS_MIN_API_VERSION_MINOR)
 	{
-		ALERT(at_error, "ReHLDS API minor version mismatch; expected at least %d, real %d\n", REHLDS_API_VERSION_MINOR, minorVersion);
-		ALERT(at_error, "Please update the ReHLDS up to a minor version API >= %d\n", REHLDS_API_VERSION_MINOR);
+		ALERT(at_error, "ReHLDS API minor version mismatch; expected at least %d, real %d\n", REHLDS_MIN_API_VERSION_MINOR, minorVersion);
+		ALERT(at_error, "Please update the ReHLDS up to a minor version API >= %d\n", REHLDS_MIN_API_VERSION_MINOR);
 		return false;
+	}
+
+	if (minorVersion < STEAM_CONFIRMED_API_VERSION_MINOR)
+	{
+		ALERT(at_error, "Update ReHLDS so that nobody can be admin before Steam confirms who they are\n");
 	}
 
 	g_RehldsFuncs = g_RehldsApi->GetFuncs();
@@ -90,6 +99,15 @@ bool RehldsApi_Init()
 	return true;
 }
 
+
+bool rehlds_IsSteamConfirmed(edict_t* player) {
+	if (!g_RehldsSvs || g_RehldsApi->GetMinorVersion() < STEAM_CONFIRMED_API_VERSION_MINOR) {
+		return true;
+	}
+
+	IGameClient* client = g_RehldsSvs->GetClient(ENTINDEX(player) - 1);
+	return !client || client->IsSteamConfirmed();
+}
 
 void rehlds_SendBigMessage_internal(int msgType, void* data, int sz, int playerindex) {
 	IGameClient* dstClient = g_RehldsSvs->GetClient(playerindex - 1);
