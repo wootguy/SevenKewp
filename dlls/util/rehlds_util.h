@@ -1,7 +1,10 @@
 // header for calling rehlds functions without including rehlds headers, which may cause conflicts
 
+#include "Platform.h"
+
 struct PerfMetrics;
 typedef struct model_s model_t;
+typedef struct edict_s edict_t;
 
 void rehlds_set_perf_timings(PerfMetrics* metrics);
 
