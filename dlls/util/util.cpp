@@ -1466,12 +1466,36 @@ void UTIL_HudMessageAll(const hudtextparms_t& textparms, const char* pMessage, i
 
 					 
 extern int gmsgTextMsg, gmsgSayText;
+
+// The engine shuts down the server if a user message is bigger than 192 bytes. SayText has a byte
+// before the text and a null terminator after it.
+#define MAX_CHAT_PRINT_LEN 190
+
+// Shortens a chat message that's too long to send, without splitting a UTF-8 character
+static std::string LimitChatLength(const char* msg) {
+	std::string text = msg;
+	if (text.size() <= MAX_CHAT_PRINT_LEN) {
+		return text;
+	}
+
+	bool newline = text.back() == '\n';
+	size_t len = newline ? MAX_CHAT_PRINT_LEN - 1 : MAX_CHAT_PRINT_LEN;
+	while (len > 0 && ((unsigned char)text[len] & 0xC0) == 0x80) {
+		len--;
+	}
+	text.resize(len);
+	if (newline) {
+		text += '\n';
+	}
+	return text;
+}
+
 void UTIL_ClientPrintAll(PRINT_TYPE print_type, const char *msg )
 {
 	if (print_type == print_chat) {
 		MESSAGE_BEGIN(MSG_ALL, gmsgSayText, NULL);
 		WRITE_BYTE(0);
-		WRITE_STRING(msg);
+		WRITE_STRING(LimitChatLength(msg).c_str());
 		MESSAGE_END();
 	}
 	else {
@@ -1500,7 +1524,7 @@ void UTIL_ClientPrint(CBaseEntity* client, PRINT_TYPE print_type, const char * m
 	if (print_type == print_chat) {
 		MESSAGE_BEGIN(MSG_ONE, gmsgSayText, NULL, client->edict());
 		WRITE_BYTE(0);
-		WRITE_STRING(msg);
+		WRITE_STRING(LimitChatLength(msg).c_str());
 		MESSAGE_END();
 	}
 	else {
