@@ -10,6 +10,8 @@ struct ModPlayerState {
 	float pmodelAnimTime;
 };
 
-extern ModPlayerState g_modPlayerStates[32];
+#define MAX_MOD_PLAYER_STATES 33 // the local player's state is stored by entity index (1-32)
+
+extern ModPlayerState g_modPlayerStates[MAX_MOD_PLAYER_STATES];
 
 ModPlayerState& GetLocalPlayerState();

@@ -96,7 +96,7 @@ CWeaponCustom g_customWeapon[MAX_WEAPONS];
 
 CWeaponCustom* g_activeWeaponCustom = NULL;
 
-ModPlayerState g_modPlayerStates[32];
+ModPlayerState g_modPlayerStates[MAX_MOD_PLAYER_STATES];
 
 // was the last attack a primary or secondary fire? (0 = primary, 1 = secondary)
 int g_last_attack_mode;

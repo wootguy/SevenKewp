@@ -302,7 +302,7 @@ void ScorePanel::Update()
 	{
 		char sz[MAX_SERVERNAME_LENGTH + 16];
 		sprintf(sz, "%s", gViewPort->m_szServerName );
-		m_TitleLabel.setText(sz);
+		m_TitleLabel.setText("%s", sz);
 	}
 
 	static char mapname[MAX_MAPNAME];
@@ -313,7 +313,7 @@ void ScorePanel::Update()
 	safe_sprintf(mapname, MAX_MAPNAME, "Current map: %s", mappath);
 	mapname[strlen(mapname) - 4] = 0; // remove ".bsp"
 
-	m_CurrentMapLabel.setText(mapname);
+	m_CurrentMapLabel.setText("%s", mapname);
 
 	if (gHUD.IsSevenKewpServer()) {
 		m_NextMapLabel.setText("Next map: %s", gViewPort->m_szNextMap);
@@ -581,7 +581,7 @@ void ScorePanel::RebuildTeams()
 			}
 			m_iNumTeams = V_max( j, m_iNumTeams );
 
-			strncpy( g_TeamInfo[j].name, g_PlayerExtraInfo[i].teamname, MAX_TEAM_NAME );
+			safe_strcpy( g_TeamInfo[j].name, g_PlayerExtraInfo[i].teamname, MAX_TEAM_NAME );
 			g_TeamInfo[j].players = 0;
 		}
 

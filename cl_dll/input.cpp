@@ -152,12 +152,13 @@ int KB_ConvertString( char *in, char **ppout )
 	*ppout = NULL;
 	p = in;
 	pOut = sz;
-	while ( *p )
+	char *pOutEnd = sz + sizeof( sz ) - 1; // leave room for the null terminator
+	while ( *p && pOut < pOutEnd )
 	{
 		if ( *p == '+' )
 		{
 			pEnd = binding;
-			while ( *p && ( isalnum( *p ) || ( pEnd == binding ) ) && ( ( pEnd - binding ) < 63 ) )
+			while ( *p && ( isalnum( (unsigned char)*p ) || ( pEnd == binding ) ) && ( ( pEnd - binding ) < 63 ) )
 			{
 				*pEnd++ = *p++;
 			}
@@ -181,12 +182,12 @@ int KB_ConvertString( char *in, char **ppout )
 				pEnd = binding;
 			}
 
-			while ( *pEnd )
+			while ( *pEnd && pOut < pOutEnd )
 			{
 				*pOut++ = *pEnd++;
 			}
 
-			if ( pBinding )
+			if ( pBinding && pOut < pOutEnd )
 			{
 				*pOut++ = ']';
 			}

@@ -81,7 +81,7 @@ void WeaponsResource :: LoadAllWeaponSprites( void )
 
 int WeaponsResource :: CountAmmo( int iId ) 
 { 
-	if ( iId < 0 )
+	if ( iId < 0 || iId >= MAX_AMMO_TYPES )
 		return 0;
 
 	return riAmmo[iId];
@@ -338,7 +338,7 @@ DECLARE_COMMAND(m_Ammo, PrevWeapon);
 void ResetCustomWeaponStates();
 
 ModPlayerState& GetLocalPlayerState() {
-	int idx = GetLocalPlayer()->index;
+	int idx = V_clamp( GetLocalPlayer()->index, 0, MAX_MOD_PLAYER_STATES - 1 );
 	return g_modPlayerStates[idx];
 }
 
@@ -935,7 +935,7 @@ int CHudAmmo::MsgFunc_PmodelAnim(const char* pszName, int iSize, void* pbuf)
 
 	int playeridx = READ_BYTE();
 
-	if (playeridx < 0 || playeridx > 32)
+	if (playeridx < 0 || playeridx >= MAX_MOD_PLAYER_STATES)
 		return 0;
 
 	ModPlayerState& state = g_modPlayerStates[playeridx];

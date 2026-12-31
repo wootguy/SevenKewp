@@ -109,24 +109,25 @@ int CHudSayText :: Draw( float flTime )
 			if (chat.nameColor )
 			{
 				// it's a saytext string
-				char *buf = static_cast<char *>( _alloca( strlen(chat.text ) ) );
-				if ( buf )
-				{
-					//char buf[MAX_PLAYER_NAME_LENGTH+32];
+				static char buf[MAX_CHARS_PER_LINE];
+				int nameLength = V_min( chat.nameLength, (int)strlen(chat.text) ); // the line may have been wrapped inside the name
+				int x = LINE_START;
 
-					// draw the first x characters in the player color
-					strncpy( buf, chat.text, V_min(chat.nameLength, MAX_PLAYER_NAME_LENGTH+32) );
-					buf[ V_min(chat.nameLength, MAX_PLAYER_NAME_LENGTH+31) ] = 0;
-					gEngfuncs.pfnDrawSetTextColor(chat.nameColor[0], chat.nameColor[1], chat.nameColor[2] );
-					int x = DrawConsoleString( LINE_START, y, buf + 1 ); // don't draw the control code at the start
-					strncpy( buf, chat.text + chat.nameLength, strlen(chat.text));
-					buf[ strlen(chat.text + chat.nameLength) - 1 ] = '\0';
-					// color is reset after each string draw
-					DrawConsoleString( x, y, buf ); 
-				}
-				else
+				// draw the first x characters in the player color
+				if ( nameLength > 0 )
 				{
-					assert( "Not able to alloca chat buffer!\n");
+					safe_strcpy( buf, chat.text, nameLength + 1 );
+					gEngfuncs.pfnDrawSetTextColor(chat.nameColor[0], chat.nameColor[1], chat.nameColor[2] );
+					x = DrawConsoleString( LINE_START, y, buf + 1 ); // don't draw the control code at the start
+				}
+
+				safe_strcpy( buf, chat.text + nameLength, sizeof(buf) );
+				int restLength = strlen(buf);
+				if ( restLength > 0 )
+				{
+					buf[restLength - 1] = '\0';
+					// color is reset after each string draw
+					DrawConsoleString( x, y, buf );
 				}
 			}
 			else
@@ -217,7 +218,7 @@ void CHudSayText :: SayTextPrint( const char *pszBuf, int iBufSize, int clientIn
 	g_chatBuffer[i].nameColor = NULL;
 
 	// if it's a say message, search for the players name in the string
-	if ( *pszBuf == 2 && clientIndex > 0 )
+	if ( *pszBuf == 2 && clientIndex > 0 && clientIndex <= MAX_PLAYERS )
 	{
 		gEngfuncs.pfnGetPlayerInfo( clientIndex, &g_PlayerInfoList[clientIndex] );
 		const char *pName = g_PlayerInfoList[clientIndex].name;
@@ -234,7 +235,7 @@ void CHudSayText :: SayTextPrint( const char *pszBuf, int iBufSize, int clientIn
 		}
 	}
 
-	strncpy(g_chatBuffer[i].text, pszBuf, V_max(iBufSize , MAX_CHARS_PER_LINE) );
+	safe_strcpy( g_chatBuffer[i].text, pszBuf, sizeof(g_chatBuffer[i].text) );
 	g_chatBuffer[i].chatTime = gEngfuncs.GetClientTime();
 
 	// make sure the text fits in one line
@@ -289,6 +290,9 @@ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
 				if ( !last_break )
 					last_break = x-1;
 
+				if ( last_break <= g_chatBuffer[line].text )
+					return; // nothing would be left on this line
+
 				x = last_break;
 
 				// find an empty string slot
@@ -305,27 +309,23 @@ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
 						// need to make more room to display text, scroll stuff up then fix the pointers
 						int linesmoved = ScrollTextUp();
 						line -= linesmoved;
-						last_break = last_break - (sizeof(g_chatBuffer[0].text) * linesmoved);
+						if ( line < 0 )
+							return; // the line being wrapped was scrolled away
+						last_break = last_break - (sizeof(g_chatBuffer[0]) * linesmoved);
 					}
 				}
 				while ( j == MAX_LINES );
 
 				// copy remaining string into next buffer,  making sure it starts with a space character
-				if ( (char)*last_break == (char)' ' )
+				char *nextLine = g_chatBuffer[j].text; // empty, checked above
+				if ( *last_break == ' ' )
 				{
-					int linelen = strlen(g_chatBuffer[j].text);
-					int remaininglen = strlen(last_break);
-
-					if ( (linelen - remaininglen) <= MAX_CHARS_PER_LINE )
-						strcat(g_chatBuffer[j].text, last_break );
+					safe_strcpy( nextLine, last_break, MAX_CHARS_PER_LINE );
 				}
 				else
 				{
-					if ( (strlen(g_chatBuffer[j].text) - strlen(last_break) - 2) < MAX_CHARS_PER_LINE )
-					{
-						strcat(g_chatBuffer[j].text, " " );
-						strcat(g_chatBuffer[j].text, last_break );
-					}
+					nextLine[0] = ' ';
+					safe_strcpy( nextLine + 1, last_break, MAX_CHARS_PER_LINE - 1 );
 				}
 
 				*last_break = 0; // cut off the last string

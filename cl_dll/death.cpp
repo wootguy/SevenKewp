@@ -53,6 +53,9 @@ float g_ColorGrey[3]	= { 0.8, 0.8, 0.8 };
 
 float *GetClientColor( int clientIndex )
 {
+	if ( clientIndex < 0 || clientIndex > MAX_PLAYERS )
+		return g_ColorGrey;
+
 	switch ( g_PlayerExtraInfo[clientIndex].teamnumber )
 	{
 	case 1:	return g_ColorBlue;
@@ -180,17 +183,19 @@ int CHudDeathNotice :: MsgFunc_DeathMsg( const char *pszName, int iSize, void *p
 	char killedwith[32];
 	strcpy( killedwith, "d_" );
 
-#ifdef VANILLA_HL
-	// this might be why everyone got a killfeed crash. Can't be fixed server-side(?)
-	strncat( killedwith, READ_STRING(), 32 );
-#else
-	strncat( killedwith, READ_STRING(), 30 );
-#endif
+	strncat( killedwith, READ_STRING(), sizeof(killedwith) - strlen(killedwith) - 1 );
+
+	// If victim is -1, the killer killed a specific, non-player object (like a sentrygun)
+	bool nonPlayerVictim = ((char)victim) == -1;
+
+	if ( killer < 0 || killer > MAX_PLAYERS || (!nonPlayerVictim && victim > MAX_PLAYERS) )
+		return 1;
 
 	if (gViewPort)
 		gViewPort->DeathMsg( killer, victim );
 
-	gHUD.m_Spectator.DeathMessage(victim);
+	if ( !nonPlayerVictim )
+		gHUD.m_Spectator.DeathMessage(victim);
 	int i;
 	for ( i = 0; i < MAX_DEATHNOTICES; i++ )
 	{
@@ -222,8 +227,7 @@ int CHudDeathNotice :: MsgFunc_DeathMsg( const char *pszName, int iSize, void *p
 
 	// Get the Victim's name
 	const char *victim_name = NULL;
-	// If victim is -1, the killer killed a specific, non-player object (like a sentrygun)
-	if ( ((char)victim) != -1 )
+	if ( !nonPlayerVictim )
 		victim_name = g_PlayerInfoList[ victim ].name;
 	if ( !victim_name )
 	{
@@ -238,7 +242,7 @@ int CHudDeathNotice :: MsgFunc_DeathMsg( const char *pszName, int iSize, void *p
 	}
 
 	// Is it a non-player object kill?
-	if ( ((char)victim) == -1 )
+	if ( nonPlayerVictim )
 	{
 		rgDeathNoticeList[i].iNonPlayerKill = TRUE;
 

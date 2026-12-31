@@ -2621,10 +2621,12 @@ int UTIL_ReadCustomWeaponPredictionEventData(const char* pszName, int iSize, voi
 
 	CustomWeaponParams& parms = *GetCustomWeaponParams(weaponId);
 
-	parms.numEvents = READ_BYTE();
-	if (parms.numEvents >= MAX_WC_EVENTS) {
+	int numEvents = READ_BYTE();
+	if (numEvents < 0 || numEvents >= MAX_WC_EVENTS) {
+		parms.numEvents = 0;
 		return 0;
 	}
+	parms.numEvents = numEvents;
 
 	for (int i = 0; i < parms.numEvents; i++) {
 		uint16_t packedHeader = READ_SHORT();

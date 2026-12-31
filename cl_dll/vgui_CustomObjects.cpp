@@ -70,9 +70,10 @@ BitmapTGA *LoadTGAForRes( const char* pImageName )
 {
 	BitmapTGA	*pTGA;
 
+	// the server can choose the image name, so don't use it as a format string
 	char sz[256];
-	sprintf(sz, "%%d_%s", pImageName);
-	pTGA = vgui_LoadTGA(GetTGANameForRes(sz));
+	safe_sprintf(sz, sizeof(sz), "gfx/vgui/%d_%s.tga", ScreenWidth < 640 ? 320 : 640, pImageName);
+	pTGA = vgui_LoadTGA(sz);
 
 	return pTGA;
 }
@@ -153,7 +154,7 @@ void CommandButton::RecalculateText( void )
 		szBuf[MAX_BUTTON_SIZE-1] = 0;
 	}
 
-	Button::setText( szBuf );
+	Button::setText( "%s", szBuf );
 }
 
 void CommandButton::setText( const char *text )
@@ -391,7 +392,7 @@ void CImageLabel::LoadImage(const char * pImageName)
 		// try to load file resolution independent
 
 		char sz[256];
-		sprintf(sz, "%s/%s",gEngfuncs.pfnGetGameDirectory(), pImageName );
+		safe_sprintf(sz, sizeof(sz), "%s/%s",gEngfuncs.pfnGetGameDirectory(), pImageName );
 		FileInputStream* fis = new FileInputStream( sz, false );
 		m_pTGA = new BitmapTGA(fis,true);
 		fis->close();

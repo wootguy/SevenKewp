@@ -46,7 +46,8 @@ public:
 ///// WEAPON /////
 	uint64_t	iOldWeaponBits;
 
-	WEAPON *GetWeapon( int iId ) { return &rgWeapons[iId]; }
+	// returns NULL if the ID is out of range
+	WEAPON *GetWeapon( int iId ) { return (iId >= 0 && iId < MAX_WEAPONS) ? &rgWeapons[iId] : NULL; }
 	void AddWeapon( WEAPON *wp ) 
 	{ 
 		rgWeapons[ wp->iId ] = *wp;	
@@ -85,7 +86,11 @@ public:
 ///// AMMO /////
 	AMMO GetAmmo( int iId ) { return iId; }
 
-	void SetAmmo( int iId, int iCount ) { riAmmo[ iId ] = iCount;	}
+	void SetAmmo( int iId, int iCount )
+	{
+		if ( iId >= 0 && iId < MAX_AMMO_TYPES )
+			riAmmo[ iId ] = iCount;
+	}
 
 	int CountAmmo( int iId );
 
