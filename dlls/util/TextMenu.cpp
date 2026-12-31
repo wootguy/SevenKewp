@@ -129,22 +129,35 @@ void TextMenu::handleMenuselectCmd(CBasePlayer* pPlayer, int selection) {
 			viewers &= ~playerbit;
 		}
 		else if (isPaginated() && selection == BackOptionIdx()) {
-			Open(lastDuration, lastPage - 1, pPlayer);
+			// clients can send options that aren't shown
+			if (lastPage > 0) {
+				Open(lastDuration, lastPage - 1, pPlayer);
+			}
 		}
 		else if (isPaginated() && selection == MoreOptionIdx()) {
-			Open(lastDuration, lastPage + 1, pPlayer);
+			if ((lastPage + 1) * ItemsPerPage() < numOptions) {
+				Open(lastDuration, lastPage + 1, pPlayer);
+			}
 		}
-		else if (selection < numOptions && IsValidPlayer(pPlayer->edict())) {
+		else if (selection < (isPaginated() ? ItemsPerPage() : MaxItemsNoPages()) && IsValidPlayer(pPlayer->edict())) {
+			int itemIdx = lastPage * ItemsPerPage() + selection;
+			if (itemIdx < 0 || itemIdx >= numOptions) {
+				return;
+			}
+
+			TextMenuItem callbackItem = options[itemIdx].publicItem();
+			if (!callbackItem.displayText[0] && !callbackItem.data[0]) {
+				return; // blank options aren't shown
+			}
+
 			viewers &= ~playerbit;
 			
 			if (anonCallback) {
-				TextMenuItem callbackItem = options[lastPage * ItemsPerPage() + selection].publicItem();
 				anonCallback(this, pPlayer, selection, callbackItem);
 			}
 
 			if (entCallback) {
 				if (h_ent) {
-					TextMenuItem callbackItem = options[lastPage * ItemsPerPage() + selection].publicItem();
 					(((CTriggerVote*)h_ent.GetEntity())->*entCallback)(this, pPlayer, selection, callbackItem);
 				}
 			}
