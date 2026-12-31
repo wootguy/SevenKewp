@@ -60,7 +60,7 @@ dstring_t QueueDeltaString(string_t newString) {
 
 	if (oldIdx != g_lastKnownStringIdx) {
 		if (g_deltaStringQueue.size() % 512 == 511) {
-			ALERT(at_warning, "%s custom delta strings\n", (int)(g_deltaStringQueue.size() + 1));
+			ALERT(at_warning, "%d custom delta strings\n", (int)(g_deltaStringQueue.size() + 1));
 		}
 
 		g_deltaStringQueue.push_back(ret);
