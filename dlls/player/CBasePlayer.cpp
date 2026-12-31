@@ -5973,6 +5973,7 @@ void CBasePlayer::DropPlayerItem ( const char *pszItemName )
 		if ( pWeapon )
 		{
 			if (!strcmp(STRING(pWeapon->pev->classname), "weapon_inventory")) {
+				m_lastDropTime = gpGlobals->time;
 				DropAllInventoryItems();
 				return;
 			}
@@ -6118,6 +6119,10 @@ void CBasePlayer::DropAmmo(bool secondary) {
 		return;
 	}
 
+	if (gpGlobals->time - m_lastDropTime < 0.2f) {
+		return; // cooldown. Each drop creates entities, and too many crash the server
+	}
+
 	CBasePlayerWeapon* wep = m_pActiveItem.GetEntity()->GetWeaponPtr();
 
 	if (!wep) {
@@ -6126,7 +6131,7 @@ void CBasePlayer::DropAmmo(bool secondary) {
 
 	int ammoIdx = secondary ? wep->SecondaryAmmoIndex() : wep->PrimaryAmmoIndex();
 
-	if (ammoIdx < 0 || ammoIdx > MAX_AMMO_TYPES) {
+	if (ammoIdx < 0 || ammoIdx >= MAX_AMMO_TYPES) {
 		return;
 	}
 
@@ -6144,6 +6149,7 @@ void CBasePlayer::DropAmmo(bool secondary) {
 		return;
 	}
 
+	m_lastDropTime = gpGlobals->time;
 	m_rgAmmo[ammoIdx] = ammoLeft - ammoTake;
 
 	UTIL_MakeVectors(pev->v_angle);
