@@ -404,6 +404,12 @@ int UTIL_CurlRequest_internal(std::string url, void* writeData, bool isString,
 		curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 50L);
 		curl_easy_setopt(curl, CURLOPT_TCP_KEEPALIVE, 1L);
 
+		// or a server that never answers would block the thread forever, such as the web server's
+		curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
+		if (isString) {
+			curl_easy_setopt(curl, CURLOPT_TIMEOUT, 30L); // not for downloads, which can take longer
+		}
+
 		std::string verString = UTIL_SevenKewpClientString(SEVENKEWP_VERSION);
 		std::string agent = UTIL_VarArgs("%s %s %s", USER_AGENT_APP, verString.c_str(), USER_AGENT_SYSTEM);
 
