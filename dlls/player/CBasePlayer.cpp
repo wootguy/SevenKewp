@@ -5364,10 +5364,11 @@ void CBasePlayer::Rename(const char* newName, bool fast, edict_t* dst) {
 		return;
 	}
 
-	char* nameStart = strstr(info, "\\name\\") + 6;
+	char* nameStart = strstr(info, "\\name\\");
 	if (!nameStart) {
 		return;
 	}
+	nameStart += 6;
 
 	char* nameEnd = strstr(nameStart, "\\");
 
@@ -5406,10 +5407,11 @@ void CBasePlayer::Rename(const char* newName, bool fast, edict_t* dst) {
 char* CBasePlayer::ReplaceModelUserInfo(char* info, const char* newModel) {
 	static char userinfo[512];
 
-	char* modelStart = strstr(info, "\\model\\") + 7;
+	char* modelStart = strstr(info, "\\model\\");
 	if (!modelStart) {
-		return info;
+		return info; // the player has no model set
 	}
+	modelStart += 7;
 
 	char* modelEnd = strstr(modelStart, "\\");
 
