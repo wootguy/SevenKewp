@@ -2913,7 +2913,9 @@ edict_t* CREATE_NAMED_ENTITY(string_t cname) {
 }
 
 uint64_t steamid_to_steamid64(const char* steamid) {
-	if (strlen(steamid) < 10) {
+	// The engine also has names for players without an ID (HLTV, STEAM_ID_PENDING, ...), which aren't a player's ID
+	if (strlen(steamid) < 11 || strnicmp(steamid, "STEAM_", 6) || !isdigit((unsigned char)steamid[6]) || steamid[7] != ':'
+		|| (steamid[8] != '0' && steamid[8] != '1') || steamid[9] != ':' || !isdigit((unsigned char)steamid[10])) {
 		return 0;
 	}
 
