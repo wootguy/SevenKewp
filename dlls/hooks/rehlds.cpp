@@ -187,7 +187,11 @@ void SV_ParseVoiceData_hlcoop(IGameClient* cl) {
 		return;
 	}
 
-	g_RehldsFuncs->MSG_ReadBuf(nDataLength, chReceived);
+	// don't send uninitialized stack memory to clients if the packet is shorter than its claimed length
+	if (g_RehldsFuncs->MSG_ReadBuf(nDataLength, chReceived) == -1) {
+		g_RehldsFuncs->DropClient(cl, FALSE, "Invalid voice data\n");
+		return;
+	}
 
 	if (sv_voiceenable->value == 0.0f)
 		return;
