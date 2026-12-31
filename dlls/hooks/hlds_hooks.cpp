@@ -367,6 +367,17 @@ void ClientKill( edict_t *pEntity )
 
 
 void CvarValue2(const edict_t* pEnt, int requestID, const char* pszCvarName, const char* pszValue) {
+	// Clients can reply with anything, and to queries they weren't sent. New lines would let them write fake
+	// lines in the logs, and a reply that's too long would drop the player it's printed to.
+	char cvarName[128];
+	char value[512];
+	strcpy_safe(cvarName, pszCvarName, sizeof(cvarName));
+	strcpy_safe(value, pszValue, sizeof(value));
+	UTIL_CleanChatText(cvarName);
+	UTIL_CleanChatText(value);
+	pszCvarName = cvarName;
+	pszValue = value;
+
 	CALL_HOOKS_VOID(pfnCvarValue2, pEnt, requestID, pszCvarName, pszValue);
 
 	CBasePlayer* plr = UTIL_PlayerByIndex(ENTINDEX(pEnt));
