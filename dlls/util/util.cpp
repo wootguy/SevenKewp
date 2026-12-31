@@ -3660,11 +3660,34 @@ void UTIL_SendUserInfo_hooked(edict_t* msgPlayer, edict_t* infoPlayer, char* inf
 	UTIL_SendUserInfo(msgPlayer, infoPlayer, info);
 }
 
+// Removes the keys that start with an underscore. They're for the server only, like the _pw that players
+// set for AMX Mod X, and the engine doesn't send them to other players either.
+static std::string RemovePrivateUserInfo(const char* info) {
+	std::string out;
+
+	while (*info) {
+		const char* key = *info == '\\' ? info + 1 : info;
+		const char* value = strchr(key, '\\');
+		const char* end = value ? strchr(value + 1, '\\') : NULL;
+		if (!end) {
+			end = info + strlen(info);
+		}
+		if (*key != '_') {
+			out.append(info, end - info);
+		}
+		info = end;
+	}
+
+	return out;
+}
+
 void UTIL_SendUserInfo(edict_t* msgPlayer, edict_t* infoPlayer, char* info) {
+	std::string publicInfo = RemovePrivateUserInfo(info);
+
 	MESSAGE_BEGIN(MSG_ONE, SVC_UPDATEUSERINFO, 0, msgPlayer);
 	WRITE_BYTE(ENTINDEX(infoPlayer) - 1);
 	WRITE_LONG(0); // client user id (???)
-	WRITE_STRING(info);
+	WRITE_STRING(publicInfo.c_str());
 	for (int i = 0; i < 16; i++) {
 		WRITE_BYTE(0x00); // CD Key hash (???)
 	}
