@@ -93,4 +93,4 @@ private:
 };
 
 
-extern TextMenu g_textMenus[MAX_PLAYERS];
+extern TextMenu g_textMenus[MAX_PLAYERS + 1]; // 0 = menus for everyone, then one per player

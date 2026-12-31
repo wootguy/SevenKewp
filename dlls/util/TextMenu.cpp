@@ -8,7 +8,7 @@
 
 class CTriggerVote;
 
-TextMenu g_textMenus[MAX_PLAYERS];
+TextMenu g_textMenus[MAX_PLAYERS + 1];
 int g_exitOptionNum = 5;
 
 // listen for any other functions/plugins opening menus, so that TextMenu knows if it's the active menu
@@ -17,7 +17,7 @@ void TextMenuMessageBeginHook(int msg_dest, int msg_type, const float* pOrigin, 
 		return;
 	}
 
-	for (int i = 0; i < MAX_PLAYERS; i++) {
+	for (int i = 0; i <= MAX_PLAYERS; i++) {
 		g_textMenus[i].handleMenuMessage(msg_dest, ed);
 	}
 }
@@ -30,7 +30,7 @@ bool TextMenuClientCommandHook(CBasePlayer* pPlayer) {
 			return true;
 		}
 
-		for (int i = 0; i < MAX_PLAYERS; i++) {
+		for (int i = 0; i <= MAX_PLAYERS; i++) {
 			g_textMenus[i].handleMenuselectCmd(pPlayer, selection);
 		}
 
@@ -41,14 +41,14 @@ bool TextMenuClientCommandHook(CBasePlayer* pPlayer) {
 }
 
 TextMenu* TextMenu::init(CBasePlayer* player, TextMenuCallback callback) {
-	int idx = player ? player->entindex() % MAX_PLAYERS : 0;
+	int idx = player ? player->entindex() % (MAX_PLAYERS + 1) : 0;
 	TextMenu* menu = &g_textMenus[idx];
 	menu->initAnon(callback);
 	return menu;
 }
 
 TextMenu* TextMenu::init(CBasePlayer* player, EntityTextMenuCallback callback, CBaseEntity* ent) {
-	int idx = player ? player->entindex() % MAX_PLAYERS : 0;
+	int idx = player ? player->entindex() % (MAX_PLAYERS + 1) : 0;
 	TextMenu* menu = &g_textMenus[idx];
 	menu->initEnt(callback, ent);
 	return menu;
