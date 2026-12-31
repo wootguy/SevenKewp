@@ -38,6 +38,7 @@
 #include "TextMenu.h"
 #include "debug.h"
 #include "hlds_hooks.h"
+#include "rehlds_util.h"
 #include "CBaseDMStart.h"
 #include "CAmbientGeneric.h"
 #include "md5.h"
@@ -3267,7 +3268,7 @@ int AdminLevel(CBasePlayer* plr) {
 	}
 
 	int* adminStatus = g_admins.get(steamId.c_str());
-	if (adminStatus) {
+	if (adminStatus && rehlds_IsSteamConfirmed(plr->edict())) {
 		return *adminStatus;
 	}
 
