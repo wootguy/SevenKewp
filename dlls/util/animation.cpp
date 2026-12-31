@@ -48,6 +48,7 @@ typedef unsigned char byte;
 #include "util.h"
 
 #include "HashMap.h"
+#include "CBasePlayer.h"
 
 extern globalvars_t				*gpGlobals;
 
@@ -65,6 +66,18 @@ struct PModelCacheEntry {
 };
 
 HashMap<PModelCacheEntry> g_playerModelCache;
+
+// Players keep a pointer to their model's data for as long as they use the model
+static bool IsPlayerModelInUse(studiohdr_t* mdl) {
+	for (int i = 1; i <= gpGlobals->maxClients; i++) {
+		CBasePlayer* plr = UTIL_PlayerByIndex(i);
+		if (plr && plr->m_playerModel == mdl) {
+			return true;
+		}
+	}
+
+	return false;
+}
 
 studiohdr_t* GetPlayerModelPtr(const char* name, int& len) {
 	std::string lowerName = toLowerCase(name);
@@ -99,6 +112,9 @@ studiohdr_t* GetPlayerModelPtr(const char* name, int& len) {
 
 		HashMap<PModelCacheEntry>::iterator_t iter;
 		while (g_playerModelCache.iterate(iter)) {
+			if (iter.value->data && IsPlayerModelInUse(iter.value->data)) {
+				continue;
+			}
 			if (iter.value->lastAccess < oldestModel) {
 				oldestModel = iter.value->lastAccess;
 				oldestKey = iter.key;
