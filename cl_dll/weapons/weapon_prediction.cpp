@@ -105,7 +105,7 @@ CTripmine g_Tripmine;
 CSqueak g_Snark;
 CWeaponCustom g_customWeapon[MAX_WEAPONS];
 
-ModPlayerState g_modPlayerStates[32];
+ModPlayerState g_modPlayerStates[MAX_MOD_PLAYER_STATES];
 
 uint32_t g_cmd_id; // TODO: test what happens at overflow in pred code
 uint32_t g_latest_cmd_id; // ID of the most recent command

@@ -477,7 +477,10 @@ int CHudSprites::MsgFunc_HudUpdNum(const char* pszName, int iSize, void* pbuf)
 {
 	BEGIN_READ(pbuf, iSize);
 
-	uint8_t channel = READ_BYTE();
+	int channel = READ_BYTE();
+	if (channel < 0 || channel >= MAX_HUD_CUSTOM_SPRITES)
+		return 1;
+
 	g_hudSprites[channel].num.value = READ_LONG();
 
 	return 1;

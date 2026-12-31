@@ -800,6 +800,13 @@ public:
 
 	wrect_t& GetSpriteRect( int index )
 	{
+		if (index < 0 || index >= m_iSpriteCount)
+		{
+			static wrect_t emptyRect;
+			memset(&emptyRect, 0, sizeof(emptyRect));
+			return emptyRect;
+		}
+
 		return m_rgrcRects[index];
 	}
 

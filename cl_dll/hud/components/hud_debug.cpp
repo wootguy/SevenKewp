@@ -108,6 +108,9 @@ int CHudDebug::Draw(float flTime)
 	Vector nextAttacks(wep.m_flNextPrimaryAttack, wep.m_flNextSecondaryAttack, wep.fuser4);
 
 	WEAPON* pw = gWR.GetWeapon(wep.m_iId);
+	if (!pw)
+		return 0;
+
 	std::string hudWepInfo = UTIL_VarArgs("%s (ID %d)", pw->szName, wep.m_iId);
 
 	float accuracyX = isCustomWeapon ? g_prediction.weapon.accuracyX[0] : pw->accuracyX;

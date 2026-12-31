@@ -545,7 +545,7 @@ int UTIL_ReadCustomWeaponPredictionAttackData(const char* pszName, int iSize, vo
 	uint8_t* dat = (uint8_t*)&parms;
 
 	int attackIdx = READ_BYTE();
-	if (attackIdx >= WC_ATTACK_TYPES) {
+	if (attackIdx < 0 || attackIdx >= WC_ATTACK_TYPES) {
 		PRINTF("Invalid attack index in custom weapon data %d\n", attackIdx);
 		return 0;
 	}
@@ -574,10 +574,11 @@ int UTIL_ReadCustomWeaponPredictionEventData(const char* pszName, int iSize, voi
 	uint8_t packetHeader = READ_BYTE();
 	int evtIdxOffset = (packetHeader >> 4) * g_evt_data_chunk_size;
 	int packetEvents = (packetHeader & 0xf) + 1;
-	parms.numEvents = V_max(parms.numEvents, evtIdxOffset + packetEvents);
-	if (parms.numEvents >= MAX_WC_EVENTS) {
+	int numEvents = V_max(parms.numEvents, evtIdxOffset + packetEvents);
+	if (numEvents >= MAX_WC_EVENTS) {
 		return 0;
 	}
+	parms.numEvents = numEvents;
 
 	for (int i = evtIdxOffset; i < parms.numEvents && i < evtIdxOffset + g_evt_data_chunk_size; i++) {
 		uint16_t packedHeader = READ_SHORT();

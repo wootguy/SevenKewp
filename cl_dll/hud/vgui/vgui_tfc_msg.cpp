@@ -22,7 +22,8 @@ int TeamFortressViewport::MsgFunc_TeamNames(const char* pszName, int iSize, void
 {
 	BEGIN_READ(pbuf, iSize);
 
-	m_iNumberOfTeams = READ_BYTE();
+	int numTeams = READ_BYTE();
+	m_iNumberOfTeams = V_clamp(numTeams, 0, (int)ARRAYSIZE(m_sTeamNames) - 1); // team names start at index 1
 
 	for (int i = 0; i < m_iNumberOfTeams; i++)
 	{
@@ -197,6 +198,9 @@ int TeamFortressViewport::MsgFunc_TeamScore(const char* pszName, int iSize, void
 	BEGIN_READ(pbuf, iSize);
 	char* TeamName = READ_STRING();
 
+	if (!m_pScoreBoard)
+		return 1;
+
 	// find the team matching the name
 	int i;
 	for (i = 1; i <= m_pScoreBoard->m_iNumTeams; i++)
@@ -231,7 +235,7 @@ int TeamFortressViewport::MsgFunc_TeamInfo(const char* pszName, int iSize, void*
 	if (cl > 0 && cl <= MAX_PLAYERS)
 	{
 		// set the players team
-		strncpy(g_PlayerExtraInfo[cl].teamname, READ_STRING(), MAX_TEAM_NAME);
+		strcpy_safe(g_PlayerExtraInfo[cl].teamname, READ_STRING(), MAX_TEAM_NAME);
 	}
 
 	// rebuild the list of teams

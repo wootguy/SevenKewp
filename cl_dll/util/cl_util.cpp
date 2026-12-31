@@ -113,7 +113,7 @@ cl_entity_t* GetLocalPlayer() {
 }
 
 ModPlayerState& GetLocalPlayerState() {
-	int idx = GetLocalPlayer()->index;
+	int idx = V_clamp(GetLocalPlayer()->index, 0, MAX_MOD_PLAYER_STATES - 1);
 	return g_modPlayerStates[idx];
 }
 

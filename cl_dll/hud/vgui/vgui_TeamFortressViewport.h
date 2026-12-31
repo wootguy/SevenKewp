@@ -611,13 +611,13 @@ public:
 	CCommandMenu *CreateSubMenu( CommandButton *pButton, CCommandMenu *pParentMenu, int iYOffset, int iXOffset = 0 );
 
 	// Data Handlers
-	int GetValidClasses(int iTeam) { return m_iValidClasses[iTeam]; };
+	int GetValidClasses(int iTeam) { return (iTeam >= 0 && iTeam < 5) ? m_iValidClasses[iTeam] : 0; };
 	int GetNumberOfTeams() { return m_iNumberOfTeams; };
 	int GetIsFeigning() { return m_iIsFeigning; };
 	int GetIsSettingDetpack() { return m_iIsSettingDetpack; };
 	int GetBuildState() { return m_iBuildState; };
 	int IsRandomPC() { return m_iRandomPC; };
-	char *GetTeamName( int iTeam ) { return m_sTeamNames[iTeam]; };
+	char *GetTeamName( int iTeam ) { return (iTeam >= 0 && iTeam < 5) ? m_sTeamNames[iTeam] : (char*)""; };
 	int GetAllowSpectators() { return m_iAllowSpectators; };
 
 	// Message Handlers
@@ -1113,7 +1113,7 @@ public:
 class MapButton : public CommandButton
 {
 private:
-	char m_szMapName[ MAX_MAPNAME ];
+	char m_szMapName[ MAX_MAPNAME + 10 ]; // room for "maps/" and ".bsp"
 
 public:
 	MapButton( const char *pMapName, const char* text,int x,int y,int wide,int tall ) : CommandButton( text,x,y,wide,tall)
@@ -1121,7 +1121,7 @@ public:
 #ifdef VANILLA_HL
 		sprintf(m_szMapName, "maps/%s.bsp", pMapName);
 #else
-		snprintf(m_szMapName, 256, "maps/%s.bsp", pMapName);
+		snprintf(m_szMapName, sizeof(m_szMapName), "maps/%s.bsp", pMapName);
 #endif
 		
 	}

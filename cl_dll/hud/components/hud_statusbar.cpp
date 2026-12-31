@@ -80,14 +80,15 @@ void CHudStatusBar :: ParseStatusString( int line_num )
 	char *src = szBuffer;
 	char *dst = m_szStatusBar[line_num];
 
-	char *src_start = src, *dst_start = dst;
+	char *src_start = src;
+	char *dst_end = dst + MAX_STATUSTEXT_LENGTH - 1; // leave room for the null terminator
 
 	while ( *src != 0 )
 	{
 		while ( *src == '\n' )
 			src++;  // skip over any newlines
 
-		if ( ((src - src_start) >= MAX_STATUSTEXT_LENGTH) || ((dst - dst_start) >= MAX_STATUSTEXT_LENGTH) )
+		if ( ((src - src_start) >= MAX_STATUSTEXT_LENGTH) || (dst >= dst_end) )
 			break;
 
 		int index = atoi( src );
@@ -105,19 +106,24 @@ void CHudStatusBar :: ParseStatusString( int line_num )
 			{
 				if ( *src != '%' )
 				{  // just copy the character
-					*dst = *src;
-					dst++, src++;
+					if ( dst < dst_end )
+						*dst++ = *src;
+					src++;
 				}
 				else
 				{
 					// get the descriptor
 					char valtype = *(++src); // move over %
 
+					if ( valtype == 0 )
+						break; // the string ends with a %
+
 					// if it's a %, draw a % sign
 					if ( valtype == '%' )
 					{
-						*dst = valtype;
-						dst++, src++;
+						if ( dst < dst_end )
+							*dst++ = valtype;
+						src++;
 						continue;
 					}
 
@@ -135,10 +141,11 @@ void CHudStatusBar :: ParseStatusString( int line_num )
 						switch ( valtype )
 						{
 						case 'p':  // player name
-							gEngfuncs.pfnGetPlayerInfo( indexval, &g_PlayerInfoList[indexval] );
-							if ( g_PlayerInfoList[indexval].name != NULL )
+							if ( indexval > 0 && indexval <= MAX_PLAYERS )
+								gEngfuncs.pfnGetPlayerInfo( indexval, &g_PlayerInfoList[indexval] );
+							if ( indexval > 0 && indexval <= MAX_PLAYERS && g_PlayerInfoList[indexval].name != NULL )
 							{
-								strncpy( szRepString, g_PlayerInfoList[indexval].name, MAX_PLAYER_NAME_LENGTH );
+								strcpy_safe( szRepString, g_PlayerInfoList[indexval].name, MAX_PLAYER_NAME_LENGTH );
 								m_pflNameColors[line_num] = GetClientColor( indexval );
 							}
 							else
@@ -154,7 +161,7 @@ void CHudStatusBar :: ParseStatusString( int line_num )
 							szRepString[0] = 0;
 						}
 
-						for ( char *cp = szRepString; *cp != 0 && ((dst - dst_start) < MAX_STATUSTEXT_LENGTH); cp++, dst++ )
+						for ( char *cp = szRepString; *cp != 0 && dst < dst_end; cp++, dst++ )
 							*dst = *cp;
 					}
 				}
@@ -227,7 +234,7 @@ int CHudStatusBar :: MsgFunc_StatusText( const char *pszName, int iSize, void *p
 
 	int line = READ_BYTE();
 
-	if ( line < 0 || line > MAX_STATUSBAR_LINES )
+	if ( line < 0 || line >= MAX_STATUSBAR_LINES )
 		return 1;
 
 	strncpy( m_szStatusText[line], READ_STRING(), MAX_STATUSTEXT_LENGTH );
@@ -248,7 +255,7 @@ int CHudStatusBar :: MsgFunc_StatusValue( const char *pszName, int iSize, void *
 	BEGIN_READ( pbuf, iSize );
 
 	int index = READ_BYTE();
-	if ( index < 1 || index > MAX_STATUSBAR_VALUES )
+	if ( index < 1 || index >= MAX_STATUSBAR_VALUES )
 		return 1; // index out of range
 
 	m_iStatusValues[index] = READ_SHORT();

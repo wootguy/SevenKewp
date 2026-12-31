@@ -309,7 +309,7 @@ int __MsgFunc_PmodelAnim(const char* pszName, int iSize, void* pbuf)
 
 	int playeridx = READ_BYTE();
 
-	if (playeridx < 0 || playeridx > 32)
+	if (playeridx < 0 || playeridx >= MAX_MOD_PLAYER_STATES)
 		return 0;
 
 	ModPlayerState& state = g_modPlayerStates[playeridx];

@@ -258,11 +258,16 @@ void CHud::LoadHudSprites(void) {
 	if (m_pSpriteList && m_pCvarHudScale->value != m_lastHudScale) {
 		m_pSpriteList = 0;
 		m_iSpriteCountAllRes = 0;
+		m_iSpriteCount = 0;
 
 		delete[] m_rghSprites;
 		delete[] m_rgrcRects;
 		delete[] m_rgrcRectsDefault;
 		delete[] m_rgszSpriteNames;
+		m_rghSprites = NULL;
+		m_rgrcRects = NULL;
+		m_rgrcRectsDefault = NULL;
+		m_rgszSpriteNames = NULL;
 	}
 	
 	// Only load this once
@@ -289,6 +294,13 @@ void CHud::LoadHudSprites(void) {
 				p++;
 			}
 
+			// the server can replace hud.txt, so don't trust it to fit
+			if ( m_iSpriteCount > MAX_HUD_SPRITES )
+			{
+				PRINTF("Exceeded max HUD sprites!\n");
+				m_iSpriteCount = MAX_HUD_SPRITES;
+			}
+
 			// allocated memory for sprite handle arrays
  			m_rghSprites = new HSPRITE[MAX_HUD_SPRITES];
 			m_rgrcRects = new wrect_t[MAX_HUD_SPRITES];
@@ -299,7 +311,7 @@ void CHud::LoadHudSprites(void) {
 
 			p = m_pSpriteList;
 			int index = 0;
-			for ( j = 0; j < m_iSpriteCountAllRes; j++ )
+			for ( j = 0; j < m_iSpriteCountAllRes && index < MAX_HUD_SPRITES; j++ )
 			{
 				if ( p->iRes == m_iRes )
 				{
@@ -330,7 +342,7 @@ void CHud::LoadHudSprites(void) {
 		// we need to make sure all the sprites have been loaded (we've gone through a transition, or loaded a save game)
 		client_sprite_t *p = m_pSpriteList;
 		int index = 0;
-		for ( int j = 0; j < m_iSpriteCountAllRes; j++ )
+		for ( int j = 0; j < m_iSpriteCountAllRes && index < MAX_HUD_SPRITES; j++ )
 		{
 			if ( p->iRes == m_iRes )
 			{
@@ -356,10 +368,10 @@ void CHud::ReplaceHudSprites(const char* fpath) {
 	int numSprites = 0;
 	client_sprite_t* sprList = fpath && fpath[0] ? SPR_GetList(fpath, &numSprites) : NULL;
 
-	static bool replacedIndexes[256];
+	static bool replacedIndexes[MAX_HUD_SPRITES];
 	memset(replacedIndexes, 0, sizeof(replacedIndexes));
 
-	if (sprList) {
+	if (sprList && m_rghSprites) {
 		for (int i = 0; i < numSprites; i++) {
 			client_sprite_t* p = sprList + i;
 
@@ -394,7 +406,7 @@ void CHud::ReplaceHudSprites(const char* fpath) {
 
 	// load default sprites that weren't replaced
 	int index = 0;
-	for (int i = 0; i < m_iSpriteCountAllRes; i++)
+	for (int i = 0; m_rghSprites && i < m_iSpriteCountAllRes && index < MAX_HUD_SPRITES; i++)
 	{
 		client_sprite_t* p = m_pSpriteList + i;
 
@@ -469,7 +481,7 @@ void CHud::WorldInit(void) {
 	// assumption: number_1, number_2, etc, are all listed and loaded sequentially
 	m_HUD_number_0 = GetSpriteIndex("number_0");
 
-	m_iFontHeight = m_rgrcRects[m_HUD_number_0].bottom - m_rgrcRects[m_HUD_number_0].top;
+	m_iFontHeight = GetSpriteRect(m_HUD_number_0).bottom - GetSpriteRect(m_HUD_number_0).top;
 
 	HUDLIST* pList = m_pHudList;
 	while (pList) {

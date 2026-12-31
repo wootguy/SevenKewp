@@ -1326,7 +1326,7 @@ void TeamFortressViewport::UpdateSpectatorPanel()
 
 		szText[63] = 0;
 
-		m_pSpectatorPanel->m_ExtraInfo->setText ( szText );
+		m_pSpectatorPanel->m_ExtraInfo->setText ( "%s", szText );
 		
 		/*
 		int timer = (int)( gHUD.m_roundTimer.m_flTimeEnd - gHUD.m_flTime );
@@ -1973,7 +1973,8 @@ int	TeamFortressViewport::KeyInput( int down, int keynum, const char *pszCurrent
 
 void TeamFortressViewport::DeathMsg( int killer, int victim )
 {
-	m_pScoreBoard->DeathMsg(killer,victim);
+	if (m_pScoreBoard)
+		m_pScoreBoard->DeathMsg(killer,victim);
 }
 
 void UpdateClientCommand();
