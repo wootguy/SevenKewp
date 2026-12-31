@@ -832,7 +832,7 @@ CBaseEntity *UTIL_FindEntityGeneric( const char *szWhatever, Vector &vecSrc, flo
 // Index is 1 based
 CBasePlayer* UTIL_PlayerByIndex( int playerIndex )
 {
-	if (playerIndex < 0 && playerIndex > gpGlobals->maxClients) {
+	if (playerIndex < 0 || playerIndex > gpGlobals->maxClients) {
 		return NULL;
 	}
 
